@@ -1,0 +1,4 @@
+default-key: default-value
+another-key:
+  - A
+  - B

@@ -1,0 +1,26 @@
+# Eclipse
+/.classpath
+/.project
+/.settings
+
+# NetBeans
+/nbproject
+
+# Gradle
+/.gradle
+/build
+
+# vim
+.*.sw[a-p]
+
+# Mac filesystem dust
+/.DS_Store
+
+# IntelliJ
+/.idea
+*.iml
+*.ipr
+*.iws
+
+/.vscode
+/.claude
