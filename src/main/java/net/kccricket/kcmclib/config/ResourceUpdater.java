@@ -62,6 +62,12 @@ public final class ResourceUpdater {
      * {@code saveConfig()} way (call this between {@code copyDefaults(true)} and {@code saveConfig()},
      * passing {@code plugin.getConfig()} and {@code plugin.getConfig().getDefaults()}) — the bare-key
      * gap is inherent to {@code MemorySection}'s comment lookup, not specific to either loading path.
+     *
+     * <p><b>Bundled defaults must not use a bare {@code key:} (null-valued) placeholder</b> — a
+     * missing key whose default value is {@code null} calls {@code set(path, null)} below, which
+     * {@code MemorySection} treats as a removal, so the key (and its comment) silently never
+     * materializes at all. Use an explicit empty value instead ({@code key: []} for a list,
+     * {@code key: ""} for a string) if the intent is "present but empty, here's how to fill it in."
      */
     public static void copyMissingKeyComments(ConfigurationSection userConfig, ConfigurationSection defaultConfig) {
         for (String path : defaultConfig.getKeys(true)) {

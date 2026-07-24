@@ -115,4 +115,28 @@ class ResourceUpdaterTest {
         assertEquals(List.of("Documents new-key."), reparsed.getComments("new-key"),
                 "Missing key's comment must be carried over via the plain ConfigurationSection overload");
     }
+
+    @Test
+    void nullValuedMissingKeyIsSilentlyDroppedNotMaterialized() throws IOException {
+        // Documents a real gotcha (see the copyMissingKeyComments javadoc): a bundled default's
+        // bare "key:" (null value) can never be materialized for a user missing it, because
+        // set(path, null) is MemorySection's removal API, not an actual set. This isn't a bug to
+        // fix — it's consistent with Bukkit's own null semantics — but it must stay documented
+        // behavior, not silently regress into a NullPointerException or a half-materialized entry.
+        File dataFolder = plugin.getDataFolder();
+        File sampleFile = new File(dataFolder, "sample.yml");
+
+        YamlConfiguration partial = new YamlConfiguration();
+        partial.set("custom-key", "CUSTOM_VALUE");
+        partial.save(sampleFile);
+
+        YamlConfiguration result = ResourceUpdater.update(plugin, "sample.yml");
+
+        assertFalse(result.contains("null-valued-key", true),
+                "A null-valued bundled default must not materialize as a real entry for a user missing it");
+
+        YamlConfiguration onDisk = YamlConfiguration.loadConfiguration(sampleFile);
+        assertFalse(onDisk.contains("null-valued-key", true),
+                "The key must not appear on disk either — this documents the gotcha, not a desired outcome");
+    }
 }
