@@ -2,3 +2,5 @@ default-key: default-value
 another-key:
   - A
   - B
+# A comment documenting the commented-key option.
+commented-key: commented-value

@@ -56,5 +56,36 @@ class ResourceUpdaterTest {
                 "File on disk must still have the preserved custom value");
         assertEquals(List.of("A", "B"), onDisk.getStringList("another-key"),
                 "File on disk must contain the newly added default key");
+
+        // A missing key that carries a comment in the bundled default must arrive documented,
+        // not bare, in the saved file.
+        assertEquals("commented-value", onDisk.getString("commented-key"),
+                "Missing key's value must be added");
+        assertEquals(List.of("A comment documenting the commented-key option."),
+                onDisk.getComments("commented-key"),
+                "Missing key's comment from the bundled default must be carried over by update()");
+    }
+
+    @Test
+    void existingKeyCommentIsNeverOverwrittenByDefault() throws IOException {
+        // A user who already has "commented-key" set, with their own differently-worded comment,
+        // must keep exactly what they had — update() only adds keys the user file lacks, it never
+        // touches a key the user file already has. Write the user file as real YAML text (as an
+        // admin's file would look on disk) so the comment round-trips through the same
+        // parse/serialize path as the bundled default, rather than the public setComments(List)
+        // API — which takes comment text with the "#" marker already stripped and is not what an
+        // on-disk file's raw comment line looks like.
+        File dataFolder = plugin.getDataFolder();
+        File sampleFile = new File(dataFolder, "sample.yml");
+        java.nio.file.Files.writeString(sampleFile.toPath(),
+                "custom-key: CUSTOM_VALUE\n# user's own comment\ncommented-key: USER_VALUE\n");
+
+        ResourceUpdater.update(plugin, "sample.yml");
+
+        YamlConfiguration onDisk = YamlConfiguration.loadConfiguration(sampleFile);
+        assertEquals("USER_VALUE", onDisk.getString("commented-key"),
+                "Existing key's value must not be overwritten by update()");
+        assertEquals(List.of("user's own comment"), onDisk.getComments("commented-key"),
+                "Existing key's own comment must not be overwritten by the bundled default's comment");
     }
 }
