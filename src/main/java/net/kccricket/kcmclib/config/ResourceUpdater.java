@@ -1,6 +1,7 @@
 package net.kccricket.kcmclib.config;
 
 import net.kccricket.kcmclib.logging.Log;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
@@ -54,8 +55,15 @@ public final class ResourceUpdater {
      * comment on, so {@link YamlConfiguration} serializes it bare. Materialize each default-only
      * key with an explicit {@code set()} (giving it that path data) and copy its comments from the
      * default so the saved file documents it like every other key.
+     *
+     * <p>Takes the generic {@link ConfigurationSection} interface (not the {@link YamlConfiguration}
+     * class) so it applies equally to {@link #update} above and to a plugin's own {@code config.yml}
+     * loaded the classic {@code JavaPlugin.getConfig()} / {@code copyDefaults(true)} /
+     * {@code saveConfig()} way (call this between {@code copyDefaults(true)} and {@code saveConfig()},
+     * passing {@code plugin.getConfig()} and {@code plugin.getConfig().getDefaults()}) — the bare-key
+     * gap is inherent to {@code MemorySection}'s comment lookup, not specific to either loading path.
      */
-    private static void copyMissingKeyComments(YamlConfiguration userConfig, YamlConfiguration defaultConfig) {
+    public static void copyMissingKeyComments(ConfigurationSection userConfig, ConfigurationSection defaultConfig) {
         for (String path : defaultConfig.getKeys(true)) {
             if (userConfig.isConfigurationSection(path) || userConfig.contains(path, true)) {
                 continue;

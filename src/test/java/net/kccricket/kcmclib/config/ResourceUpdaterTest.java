@@ -88,4 +88,31 @@ class ResourceUpdaterTest {
         assertEquals(List.of("user's own comment"), onDisk.getComments("commented-key"),
                 "Existing key's own comment must not be overwritten by the bundled default's comment");
     }
+
+    @Test
+    void copyMissingKeyCommentsWorksAgainstPlainConfigurationSection() {
+        // copyMissingKeyComments() is public specifically so a plugin's own config.yml — loaded the
+        // classic JavaPlugin.getConfig() / copyDefaults(true) / saveConfig() way, not through
+        // update() — can carry over comments for newly-added keys too. Simulate that pattern
+        // directly against plain YamlConfiguration instances (standing in for plugin.getConfig()
+        // and plugin.getConfig().getDefaults()), with no file or Plugin involved at all.
+        YamlConfiguration userConfig = YamlConfiguration.loadConfiguration(
+                new java.io.StringReader("custom-key: CUSTOM_VALUE\n"));
+        YamlConfiguration defaultConfig = YamlConfiguration.loadConfiguration(
+                new java.io.StringReader("custom-key: default-value\n# Documents new-key.\nnew-key: default\n"));
+
+        userConfig.setDefaults(defaultConfig);
+        userConfig.options().copyDefaults(true);
+        ResourceUpdater.copyMissingKeyComments(userConfig, defaultConfig);
+
+        String saved = userConfig.saveToString();
+        YamlConfiguration reparsed = YamlConfiguration.loadConfiguration(new java.io.StringReader(saved));
+
+        assertEquals("CUSTOM_VALUE", reparsed.getString("custom-key"),
+                "Existing key's value must not be overwritten");
+        assertEquals("default", reparsed.getString("new-key"),
+                "Missing key's value must be added");
+        assertEquals(List.of("Documents new-key."), reparsed.getComments("new-key"),
+                "Missing key's comment must be carried over via the plain ConfigurationSection overload");
+    }
 }
