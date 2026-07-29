@@ -15,7 +15,7 @@ import java.util.Map;
  * defaults) and a locale fallback chain, with no file I/O or plugin-lifecycle coupling of its own —
  * constructed directly from maps so it is unit-testable with no Bukkit server running.
  *
- * <h3>Resolution order</h3>
+ * <h2>Resolution order</h2>
  * For a target locale token (e.g. {@code en_us}), its language-only token (e.g. {@code en}), and
  * the configured default-locale token {@code D}:
  * <pre>
