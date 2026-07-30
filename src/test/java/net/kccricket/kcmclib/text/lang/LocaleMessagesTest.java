@@ -38,7 +38,7 @@ class LocaleMessagesTest {
                 Map.of(),
                 Locale.of("en", "US"));
 
-        assertEquals("hello", messages.getMessage(Locale.of("ja", "JP"), "greeting"),
+        assertEquals("hello", messages.raw(Locale.of("ja", "JP"), "greeting"),
                 "An unrelated locale should fall back to the default-locale internal value");
     }
 
@@ -49,7 +49,7 @@ class LocaleMessagesTest {
                 Map.of("en_us", cfg("greeting", "override")),
                 Locale.of("en", "US"));
 
-        assertEquals("override", messages.getMessage(Locale.of("en", "US"), "greeting"));
+        assertEquals("override", messages.raw(Locale.of("en", "US"), "greeting"));
     }
 
     @Test
@@ -60,7 +60,7 @@ class LocaleMessagesTest {
                 Map.of("en_us", new YamlConfiguration()),
                 Locale.of("en", "US"));
 
-        assertEquals("internal-v2", messages.getMessage(Locale.of("en", "US"), "greeting"),
+        assertEquals("internal-v2", messages.raw(Locale.of("en", "US"), "greeting"),
                 "A blank override file must not shadow a changed internal default");
     }
 
@@ -71,7 +71,7 @@ class LocaleMessagesTest {
                 Map.of("de", cfg("greeting", "de-lang-override")),
                 Locale.of("en", "US"));
 
-        assertEquals("de-lang-override", messages.getMessage(Locale.of("de", "DE"), "greeting"),
+        assertEquals("de-lang-override", messages.raw(Locale.of("de", "DE"), "greeting"),
                 "de_DE has no de_de-specific override, but should use the de language-only override");
     }
 
@@ -83,7 +83,7 @@ class LocaleMessagesTest {
                 Locale.of("fr", "FR"));
 
         // fr_FR has no internal file at all, so resolution falls further to internal en_us.
-        assertEquals("hello", messages.getMessage(Locale.of("ja", "JP"), "greeting"));
+        assertEquals("hello", messages.raw(Locale.of("ja", "JP"), "greeting"));
     }
 
     @Test
@@ -93,8 +93,8 @@ class LocaleMessagesTest {
                 Map.of(),
                 Locale.of("en", "US"));
 
-        assertEquals("hallo", messages.getMessage(Locale.GERMANY, "greeting"));
-        assertEquals("hello", messages.getMessage(Locale.of("en", "US"), "greeting"));
+        assertEquals("hallo", messages.raw(Locale.GERMANY, "greeting"));
+        assertEquals("hello", messages.raw(Locale.of("en", "US"), "greeting"));
     }
 
     @Test
@@ -102,7 +102,7 @@ class LocaleMessagesTest {
         LocaleMessages messages = new LocaleMessages(Map.of("en_us", new YamlConfiguration()), Map.of(),
                 Locale.of("en", "US"));
 
-        Component c = messages.getColoredMessage(Locale.of("en", "US"), "totally.missing.key");
+        Component c = messages.render(Locale.of("en", "US"), "totally.missing.key");
         String plain = PLAIN.serialize(c);
         assertTrue(plain.contains("missing lang key"), "Expected a visible missing-key placeholder");
         assertTrue(plain.contains("totally.missing.key"), "Expected the missing key path to be named");

@@ -11,20 +11,23 @@ import java.util.Locale;
  * Binding the locale here — rather than passing it per-call — means a scope that already captures
  * {@code var lang = configManager.lang();} only needs to change that one line (to
  * {@code configManager.lang(player.locale());}) to become locale-aware; every {@code
- * lang.getColoredMessage(...)} call in the scope is untouched.
+ * lang.render(...)} call in the scope is untouched.
  */
 public record Localized(MessageSource source, Locale locale) {
 
-    public Component getColoredMessage(String path, TagResolver... resolvers) {
-        return source.getColoredMessage(locale, path, resolvers);
+    /** Renders {@code path} as MiniMessage, substituting {@code resolvers} — the rendered {@link Component}. */
+    public Component render(String path, TagResolver... resolvers) {
+        return source.render(locale, path, resolvers);
     }
 
-    public String getMessage(String path) {
-        return source.getMessage(locale, path);
+    /** The raw (unrendered) MiniMessage template stored at {@code path}, or {@code null} if absent. */
+    public String raw(String path) {
+        return source.raw(locale, path);
     }
 
-    public String getMessage(String path, String def) {
-        String msg = source.getMessage(locale, path);
+    /** {@link #raw(String)}, falling back to {@code def} if the key is absent. */
+    public String raw(String path, String def) {
+        String msg = source.raw(locale, path);
         return msg != null ? msg : def;
     }
 }
