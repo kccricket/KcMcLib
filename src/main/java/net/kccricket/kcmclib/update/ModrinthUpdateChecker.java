@@ -99,6 +99,12 @@ public class ModrinthUpdateChecker {
      * per {@code intervalHours} — cancelling any previously scheduled task first. Safe to call
      * repeatedly (on enable and after every reload). Does not itself fire an immediate check —
      * callers that want one should call {@link #check()} separately.
+     *
+     * <p>A non-positive {@code intervalHours} is treated as "no recurring schedule" rather than
+     * passed straight through: Paper's {@code AsyncScheduler.runAtFixedRate} throws
+     * {@code IllegalArgumentException} for a period {@code <= 0}, and this method is invoked from
+     * {@link #restart()} on every plugin enable/reload, so an unguarded bad config value would
+     * otherwise crash that path — defeating the "must never disrupt startup or a reload" contract.
      */
     public void reschedule() {
         stop();
@@ -106,6 +112,9 @@ public class ModrinthUpdateChecker {
             return;
         }
         long periodHours = intervalHours.getAsLong();
+        if (periodHours <= 0) {
+            return;
+        }
         scheduledTask = plugin.getServer().getAsyncScheduler().runAtFixedRate(
                 plugin, task -> run(), periodHours, periodHours, TimeUnit.HOURS);
     }
