@@ -84,11 +84,21 @@ public final class ValueMigration {
 
         /**
          * Flushes the final lineage and builds the immutable migration.
+         *
+         * <p>The duplicate-alias guard in {@link #flush()} compares raw-case tokens, but lookups are
+         * case-insensitive ({@link #migrate}), so two aliases from different lineages that only
+         * differ by case would otherwise silently collide once folded to upper-case here instead of
+         * being rejected. Re-check for that collision at fold time.
          */
         public ValueMigration build() {
             flush();
             Map<String, String> upper = new HashMap<>(remap.size());
-            remap.forEach((legacy, canonical) -> upper.put(legacy.toUpperCase(Locale.ROOT), canonical));
+            remap.forEach((legacy, canonical) -> {
+                String key = legacy.toUpperCase(Locale.ROOT);
+                if (upper.put(key, canonical) != null) {
+                    throw new IllegalStateException("Token declared as an alias twice: " + legacy);
+                }
+            });
             return new ValueMigration(Map.copyOf(upper));
         }
 
