@@ -168,4 +168,18 @@ class ResourceUpdaterTest {
 
         assertEquals(false, yaml(user.saveToString()).get("sound"), "Existing user values are never replaced");
     }
+
+    @Test
+    void newSectionKeepsItsOwnComment() {
+        YamlConfiguration user = yaml("a: 1\n");
+        YamlConfiguration defaults = yaml("a: 1\n# Section header.\nsec:\n  x: 2\n");
+        user.setDefaults(defaults);
+        user.options().copyDefaults(true);
+
+        ResourceUpdater.copyMissingKeyComments(user, defaults);
+
+        YamlConfiguration saved = yaml(user.saveToString());
+        assertEquals(2, saved.getInt("sec.x"));
+        assertEquals(List.of("Section header."), saved.getComments("sec"));
+    }
 }

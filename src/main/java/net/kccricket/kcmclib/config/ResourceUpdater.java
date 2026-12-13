@@ -89,11 +89,14 @@ public final class ResourceUpdater {
      */
     public static void copyMissingKeyComments(ConfigurationSection userConfig, ConfigurationSection defaultConfig) {
         for (String path : defaultConfig.getKeys(true)) {
-            if (userConfig.isConfigurationSection(path) || userConfig.contains(path, true)
-                    || isShadowedByUserValue(userConfig, path)) {
+            if (userConfig.contains(path, true) || isShadowedByUserValue(userConfig, path)) {
                 continue;
             }
-            userConfig.set(path, defaultConfig.get(path));
+            if (defaultConfig.isConfigurationSection(path)) {
+                userConfig.createSection(path); // parents precede children, so comments can attach here
+            } else {
+                userConfig.set(path, defaultConfig.get(path));
+            }
             userConfig.setComments(path, defaultConfig.getComments(path));
             userConfig.setInlineComments(path, defaultConfig.getInlineComments(path));
         }
