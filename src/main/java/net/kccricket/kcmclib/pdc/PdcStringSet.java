@@ -7,6 +7,7 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -38,7 +39,7 @@ public final class PdcStringSet<T> {
         String stored = player.getPersistentDataContainer().get(key, PersistentDataType.STRING);
         if (stored == null || stored.isBlank()) return Set.of();
         Set<T> result = newSet.get();
-        for (String token : stored.split(delimiter)) {
+        for (String token : stored.split(Pattern.quote(delimiter))) {
             T v = parse.apply(token);
             if (v != null) result.add(v);
         }
