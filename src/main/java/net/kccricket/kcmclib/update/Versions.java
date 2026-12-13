@@ -1,5 +1,7 @@
 package net.kccricket.kcmclib.update;
 
+import java.math.BigInteger;
+
 /**
  * Pure, plugin-agnostic dotted-version comparison. No Bukkit dependency — unit-testable
  * standalone.
@@ -26,7 +28,23 @@ public final class Versions {
         boolean aPre = !aSplit[1].isEmpty();
         boolean bPre = !bSplit[1].isEmpty();
         if (aPre != bPre) return aPre ? -1 : 1;
-        return aSplit[1].compareTo(bSplit[1]);
+        return comparePreRelease(aSplit[1], bSplit[1]);
+    }
+
+    /** Dot-separated identifiers, compared numerically when both are numbers (semver rule 11). */
+    private static int comparePreRelease(String a, String b) {
+        String[] aIds = a.split("\\.");
+        String[] bIds = b.split("\\.");
+        for (int i = 0; i < Math.min(aIds.length, bIds.length); i++) {
+            boolean aNum = aIds[i].matches("\\d+");
+            boolean bNum = bIds[i].matches("\\d+");
+            int cmp;
+            if (aNum && bNum) cmp = new BigInteger(aIds[i]).compareTo(new BigInteger(bIds[i]));
+            else if (aNum != bNum) cmp = aNum ? -1 : 1;
+            else cmp = aIds[i].compareTo(bIds[i]);
+            if (cmp != 0) return cmp;
+        }
+        return Integer.compare(aIds.length, bIds.length);
     }
 
     /** Returns [base, preReleaseSuffix]; suffix is "" when there is none. */

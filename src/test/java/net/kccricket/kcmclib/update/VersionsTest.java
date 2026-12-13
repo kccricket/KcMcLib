@@ -42,4 +42,10 @@ class VersionsTest {
         assertTrue(Versions.compare("1.2.1+mc26", "1.2.0+mc26") > 0);
         assertEquals(0, Versions.compare("1.2.3+mc1.21", "1.2.3"));
     }
+
+    @Test
+    void numericPreReleaseIdentifiersCompareAsNumbers() {
+        assertTrue(Versions.compare("1.0.0-rc.10", "1.0.0-rc.9") > 0);
+        assertTrue(Versions.compare("1.0.0-rc", "1.0.0-rc.1") < 0);
+    }
 }
