@@ -2,6 +2,7 @@ package net.kccricket.kcmclib.config;
 
 import net.kccricket.kcmclib.logging.Log;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
@@ -20,6 +21,10 @@ public final class ResourceUpdater {
      * Keys present in the bundled default but absent from the user file are added and saved to disk,
      * carrying over that key's block/inline comments from the bundled default so newly-introduced
      * options arrive documented rather than bare.
+     *
+     * <p>If the user file cannot be read or parsed, it is left untouched on disk, the problem is
+     * logged, and the returned configuration holds the bundled defaults only. Do not save that
+     * result back over the file.
      */
     public static YamlConfiguration update(Plugin plugin, String resourceName) {
         File userFile = new File(plugin.getDataFolder(), resourceName);
@@ -28,7 +33,18 @@ public final class ResourceUpdater {
             plugin.saveResource(resourceName, false);
         }
 
-        YamlConfiguration userConfig = YamlConfiguration.loadConfiguration(userFile);
+        // Deliberately not YamlConfiguration.loadConfiguration: it swallows parse errors and returns
+        // an empty config, which the save below would then write over the user's file.
+        YamlConfiguration userConfig = new YamlConfiguration();
+        boolean loaded = true;
+        try {
+            userConfig.load(userFile);
+        } catch (IOException | InvalidConfigurationException e) {
+            Log.severe("Could not load " + resourceName
+                    + " - using bundled defaults and leaving the file untouched: " + e.getMessage(), e);
+            userConfig = new YamlConfiguration();
+            loaded = false;
+        }
 
         InputStream defaultStream = plugin.getResource(resourceName);
         if (defaultStream == null) {
@@ -40,10 +56,12 @@ public final class ResourceUpdater {
         userConfig.options().copyDefaults(true);
         copyMissingKeyComments(userConfig, defaultConfig);
 
-        try {
-            userConfig.save(userFile);
-        } catch (IOException e) {
-            Log.warning("Failed to save updated " + resourceName + ": " + e.getMessage(), e);
+        if (loaded) {
+            try {
+                userConfig.save(userFile);
+            } catch (IOException e) {
+                Log.warning("Failed to save updated " + resourceName + ": " + e.getMessage(), e);
+            }
         }
 
         return userConfig;

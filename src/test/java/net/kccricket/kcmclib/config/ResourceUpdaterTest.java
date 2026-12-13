@@ -139,4 +139,17 @@ class ResourceUpdaterTest {
         assertFalse(onDisk.contains("null-valued-key", true),
                 "The key must not appear on disk either — this documents the gotcha, not a desired outcome");
     }
+
+    @Test
+    void unparseableUserFileIsLeftUntouched() throws IOException {
+        java.nio.file.Path file = new File(plugin.getDataFolder(), "sample.yml").toPath();
+        java.nio.file.Files.createDirectories(file.getParent());
+        String broken = "custom-key: MINE\nbroken: [unclosed\n";
+        java.nio.file.Files.writeString(file, broken);
+
+        YamlConfiguration result = ResourceUpdater.update(plugin, "sample.yml");
+
+        assertEquals(broken, java.nio.file.Files.readString(file), "A YAML typo must not cost the user their file");
+        assertEquals("default-value", result.getString("default-key"));
+    }
 }
