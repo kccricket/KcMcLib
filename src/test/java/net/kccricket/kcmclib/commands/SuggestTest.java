@@ -137,4 +137,10 @@ class SuggestTest {
         assertTrue(names.contains("gamma"));
         assertFalse(names.contains("beta"));
     }
+
+    @Test
+    void mixedCaseCandidatesMatchCaseInsensitively() throws Exception {
+        assertEquals(List.of("Steve"), suggest("st", List.of("Steve", "Alex"), Suggest::prefixed));
+        assertEquals(List.of("Steve"), suggest("add St", List.of("Steve", "Alex"), Suggest::token));
+    }
 }

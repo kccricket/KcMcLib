@@ -60,7 +60,7 @@ public final class Suggest {
     public static CompletableFuture<Suggestions> prefixed(SuggestionsBuilder builder, Collection<String> candidates) {
         String prefix = builder.getRemaining().toLowerCase(Locale.ROOT);
         for (String candidate : candidates) {
-            if (candidate.startsWith(prefix)) builder.suggest(candidate);
+            if (candidate.regionMatches(true, 0, prefix, 0, prefix.length())) builder.suggest(candidate);
         }
         return builder.buildFuture();
     }
@@ -76,7 +76,7 @@ public final class Suggest {
         String prefix = (lastSpace >= 0 ? remaining.substring(lastSpace + 1) : remaining).toLowerCase(Locale.ROOT);
         SuggestionsBuilder tokenBuilder = builder.createOffset(builder.getStart() + lastSpace + 1);
         for (String candidate : candidates) {
-            if (candidate.startsWith(prefix)) tokenBuilder.suggest(candidate);
+            if (candidate.regionMatches(true, 0, prefix, 0, prefix.length())) tokenBuilder.suggest(candidate);
         }
         return tokenBuilder.buildFuture();
     }
