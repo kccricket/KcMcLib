@@ -4,6 +4,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Collections;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -43,7 +44,7 @@ public final class PdcStringSet<T> {
             T v = parse.apply(token);
             if (v != null) result.add(v);
         }
-        return result.isEmpty() ? Set.of() : Set.copyOf(result);
+        return result.isEmpty() ? Set.of() : Collections.unmodifiableSet(result);
     }
 
     /** Atomic read-modify-write add; reads current PDC state at call time. */

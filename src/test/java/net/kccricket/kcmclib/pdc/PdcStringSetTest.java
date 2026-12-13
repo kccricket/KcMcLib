@@ -24,4 +24,14 @@ class PdcStringSetTest {
     void regexMetacharacterDelimiterRoundTrips() {
         assertEquals(java.util.Set.of("ab", "cd"), roundTrip("|", java.util.HashSet::new, "ab", "cd"));
     }
+
+    @Test
+    void getKeepsTheSuppliedSetSemantics() {
+        var caseInsensitive = roundTrip(",",
+                () -> new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER), "ab");
+        assertTrue(caseInsensitive.contains("AB"));
+
+        var ordered = roundTrip(",", java.util.LinkedHashSet::new, "h", "c", "a", "g", "b", "f", "d", "e");
+        assertEquals(java.util.List.of("h", "c", "a", "g", "b", "f", "d", "e"), java.util.List.copyOf(ordered));
+    }
 }
