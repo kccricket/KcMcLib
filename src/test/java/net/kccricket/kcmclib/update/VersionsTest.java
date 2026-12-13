@@ -36,4 +36,10 @@ class VersionsTest {
         assertEquals(0, Versions.compare("1.2", "1.2.0"));
         assertTrue(Versions.compare("1.2.1", "1.2") > 0);
     }
+
+    @Test
+    void buildMetadataDoesNotAffectPrecedence() {
+        assertTrue(Versions.compare("1.2.1+mc26", "1.2.0+mc26") > 0);
+        assertEquals(0, Versions.compare("1.2.3+mc1.21", "1.2.3"));
+    }
 }

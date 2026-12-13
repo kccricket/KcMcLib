@@ -12,7 +12,8 @@ public final class Versions {
     /**
      * Compare two dotted version strings numerically. A pre-release suffix (anything after a
      * {@code -}) sorts before the same base version. Returns &gt;0 if {@code a} is newer than
-     * {@code b}, &lt;0 if older, 0 if equal. Tolerates a leading {@code v}.
+     * {@code b}, &lt;0 if older, 0 if equal. Tolerates a leading {@code v} and ignores
+     * {@code +build} metadata.
      */
     public static int compare(String a, String b) {
         String[] aSplit = splitVersion(a);
@@ -31,6 +32,8 @@ public final class Versions {
     /** Returns [base, preReleaseSuffix]; suffix is "" when there is none. */
     static String[] splitVersion(String v) {
         String stripped = v.startsWith("v") || v.startsWith("V") ? v.substring(1) : v;
+        int plus = stripped.indexOf('+');
+        if (plus >= 0) stripped = stripped.substring(0, plus); // build metadata never affects precedence
         int dash = stripped.indexOf('-');
         if (dash < 0) return new String[]{stripped, ""};
         return new String[]{stripped.substring(0, dash), stripped.substring(dash + 1)};
