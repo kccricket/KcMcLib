@@ -46,7 +46,8 @@ public interface Migration {
             } catch (RuntimeException e) {
                 return false;
             }
-            if (value != null) store.setString(newLeaf, value);
+            if (value == null) return false;
+            store.setString(newLeaf, value);
             store.clear(oldLeaf);
             return true;
         };
@@ -54,7 +55,8 @@ public interface Migration {
 
     /**
      * Moves the boolean value stored at {@code oldLeaf} to {@code newLeaf} and clears the old leaf.
-     * No-op when the old leaf is absent. Use instead of {@link #renameKey} for boolean preferences —
+     * No-op when the old leaf is absent or does not hold a
+     * boolean (the old value is kept). Use instead of {@link #renameKey} for boolean preferences —
      * PDC stores these as BYTE, not STRING, and a real {@code PersistentDataContainer.get} throws on
      * that type mismatch rather than returning {@code null} (which {@link #renameKey} now tolerates,
      * but only by treating the leaf as unrenamed; use this method to actually migrate the value).
@@ -63,7 +65,8 @@ public interface Migration {
         return store -> {
             if (!store.contains(oldLeaf)) return false;
             Boolean value = store.getBoolean(oldLeaf);
-            if (value != null) store.setBoolean(newLeaf, value);
+            if (value == null) return false;
+            store.setBoolean(newLeaf, value);
             store.clear(oldLeaf);
             return true;
         };

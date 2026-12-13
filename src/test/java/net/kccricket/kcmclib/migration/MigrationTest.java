@@ -134,4 +134,13 @@ class MigrationTest {
         assertFalse(data.containsKey("deprecated"));
         assertFalse(remove("deprecated").apply(fake), "no-op once absent");
     }
+
+    @Test
+    void renameBooleanKey_keepsOldLeafThatIsNotABoolean() {
+        var config = new org.bukkit.configuration.file.YamlConfiguration();
+        config.set("defaults.old", "false");
+
+        assertFalse(renameBooleanKey("old", "new").apply(new Store.ConfigStore(config)));
+        assertEquals("false", config.getString("defaults.old"), "An unreadable value must not be destroyed");
+    }
 }
