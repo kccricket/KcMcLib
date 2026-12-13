@@ -89,12 +89,25 @@ public final class ResourceUpdater {
      */
     public static void copyMissingKeyComments(ConfigurationSection userConfig, ConfigurationSection defaultConfig) {
         for (String path : defaultConfig.getKeys(true)) {
-            if (userConfig.isConfigurationSection(path) || userConfig.contains(path, true)) {
+            if (userConfig.isConfigurationSection(path) || userConfig.contains(path, true)
+                    || isShadowedByUserValue(userConfig, path)) {
                 continue;
             }
             userConfig.set(path, defaultConfig.get(path));
             userConfig.setComments(path, defaultConfig.getComments(path));
             userConfig.setInlineComments(path, defaultConfig.getInlineComments(path));
         }
+    }
+
+    /** Whether the user holds a non-section value where {@code path} would need a section. */
+    private static boolean isShadowedByUserValue(ConfigurationSection userConfig, String path) {
+        char separator = userConfig.getRoot().options().pathSeparator();
+        for (int i = path.indexOf(separator); i >= 0; i = path.indexOf(separator, i + 1)) {
+            String ancestor = path.substring(0, i);
+            if (userConfig.contains(ancestor, true) && !userConfig.isConfigurationSection(ancestor)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

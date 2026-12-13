@@ -152,4 +152,20 @@ class ResourceUpdaterTest {
         assertEquals(broken, java.nio.file.Files.readString(file), "A YAML typo must not cost the user their file");
         assertEquals("default-value", result.getString("default-key"));
     }
+
+    private static YamlConfiguration yaml(String text) {
+        return YamlConfiguration.loadConfiguration(new java.io.StringReader(text));
+    }
+
+    @Test
+    void userScalarIsKeptWhenDefaultTurnsItIntoASection() {
+        YamlConfiguration user = yaml("sound: false\n");
+        YamlConfiguration defaults = yaml("sound:\n  enabled: true\n");
+        user.setDefaults(defaults);
+        user.options().copyDefaults(true);
+
+        ResourceUpdater.copyMissingKeyComments(user, defaults);
+
+        assertEquals(false, yaml(user.saveToString()).get("sound"), "Existing user values are never replaced");
+    }
 }
