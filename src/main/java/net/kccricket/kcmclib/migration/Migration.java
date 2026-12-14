@@ -29,12 +29,25 @@ public interface Migration {
     /**
      * Moves the string value stored at {@code oldLeaf} to {@code newLeaf} and clears the old leaf.
      * No-op when the old leaf is absent.
+     *
+     * <p>If {@code oldLeaf} exists but was actually stored as a different {@code Store}-native type
+     * (for example a boolean PDC leaf — see {@link #renameBooleanKey}), the old leaf is left alone
+     * rather than destroyed: a real PDC's {@code getString} on a type-mismatched leaf throws rather
+     * than returning {@code null}, so that failure is caught here and treated as "not a string leaf,
+     * nothing to rename" instead of propagating and, worse, still clearing data the {@code catch}
+     * would otherwise have skipped.
      */
     static Migration renameKey(String oldLeaf, String newLeaf) {
         return store -> {
             if (!store.contains(oldLeaf)) return false;
-            String value = store.getString(oldLeaf);
-            if (value != null) store.setString(newLeaf, value);
+            String value;
+            try {
+                value = store.getString(oldLeaf);
+            } catch (RuntimeException e) {
+                return false;
+            }
+            if (value == null) return false;
+            store.setString(newLeaf, value);
             store.clear(oldLeaf);
             return true;
         };
@@ -42,14 +55,18 @@ public interface Migration {
 
     /**
      * Moves the boolean value stored at {@code oldLeaf} to {@code newLeaf} and clears the old leaf.
-     * No-op when the old leaf is absent. Use instead of {@link #renameKey} for boolean preferences
-     * (PDC stores these as BYTE, not STRING, so {@code getString} returns null for them).
+     * No-op when the old leaf is absent or does not hold a
+     * boolean (the old value is kept). Use instead of {@link #renameKey} for boolean preferences —
+     * PDC stores these as BYTE, not STRING, and a real {@code PersistentDataContainer.get} throws on
+     * that type mismatch rather than returning {@code null} (which {@link #renameKey} now tolerates,
+     * but only by treating the leaf as unrenamed; use this method to actually migrate the value).
      */
     static Migration renameBooleanKey(String oldLeaf, String newLeaf) {
         return store -> {
             if (!store.contains(oldLeaf)) return false;
             Boolean value = store.getBoolean(oldLeaf);
-            if (value != null) store.setBoolean(newLeaf, value);
+            if (value == null) return false;
+            store.setBoolean(newLeaf, value);
             store.clear(oldLeaf);
             return true;
         };

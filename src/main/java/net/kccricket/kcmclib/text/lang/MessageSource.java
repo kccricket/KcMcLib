@@ -12,11 +12,11 @@ import java.util.Locale;
  */
 public interface MessageSource {
 
-    /** The raw (unrendered) string stored at {@code path} for {@code locale}, or {@code null} if absent. */
-    String getMessage(Locale locale, String path);
+    /** The raw (unrendered) MiniMessage template stored at {@code path} for {@code locale}, or {@code null} if absent. */
+    String raw(Locale locale, String path);
 
     /** Renders {@code path} for {@code locale} as MiniMessage, substituting {@code resolvers}. */
-    Component getColoredMessage(Locale locale, String path, TagResolver... resolvers);
+    Component render(Locale locale, String path, TagResolver... resolvers);
 
     /** A handle with {@code locale} pre-bound, so call sites don't repeat it on every call. */
     Localized forLocale(Locale locale);

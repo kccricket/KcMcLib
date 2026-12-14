@@ -88,4 +88,98 @@ class ResourceUpdaterTest {
         assertEquals(List.of("user's own comment"), onDisk.getComments("commented-key"),
                 "Existing key's own comment must not be overwritten by the bundled default's comment");
     }
+
+    @Test
+    void copyMissingKeyCommentsWorksAgainstPlainConfigurationSection() {
+        // copyMissingKeyComments() is public specifically so a plugin's own config.yml — loaded the
+        // classic JavaPlugin.getConfig() / copyDefaults(true) / saveConfig() way, not through
+        // update() — can carry over comments for newly-added keys too. Simulate that pattern
+        // directly against plain YamlConfiguration instances (standing in for plugin.getConfig()
+        // and plugin.getConfig().getDefaults()), with no file or Plugin involved at all.
+        YamlConfiguration userConfig = YamlConfiguration.loadConfiguration(
+                new java.io.StringReader("custom-key: CUSTOM_VALUE\n"));
+        YamlConfiguration defaultConfig = YamlConfiguration.loadConfiguration(
+                new java.io.StringReader("custom-key: default-value\n# Documents new-key.\nnew-key: default\n"));
+
+        userConfig.setDefaults(defaultConfig);
+        userConfig.options().copyDefaults(true);
+        ResourceUpdater.copyMissingKeyComments(userConfig, defaultConfig);
+
+        String saved = userConfig.saveToString();
+        YamlConfiguration reparsed = YamlConfiguration.loadConfiguration(new java.io.StringReader(saved));
+
+        assertEquals("CUSTOM_VALUE", reparsed.getString("custom-key"),
+                "Existing key's value must not be overwritten");
+        assertEquals("default", reparsed.getString("new-key"),
+                "Missing key's value must be added");
+        assertEquals(List.of("Documents new-key."), reparsed.getComments("new-key"),
+                "Missing key's comment must be carried over via the plain ConfigurationSection overload");
+    }
+
+    @Test
+    void nullValuedMissingKeyIsSilentlyDroppedNotMaterialized() throws IOException {
+        // Documents a real gotcha (see the copyMissingKeyComments javadoc): a bundled default's
+        // bare "key:" (null value) can never be materialized for a user missing it, because
+        // set(path, null) is MemorySection's removal API, not an actual set. This isn't a bug to
+        // fix — it's consistent with Bukkit's own null semantics — but it must stay documented
+        // behavior, not silently regress into a NullPointerException or a half-materialized entry.
+        File dataFolder = plugin.getDataFolder();
+        File sampleFile = new File(dataFolder, "sample.yml");
+
+        YamlConfiguration partial = new YamlConfiguration();
+        partial.set("custom-key", "CUSTOM_VALUE");
+        partial.save(sampleFile);
+
+        YamlConfiguration result = ResourceUpdater.update(plugin, "sample.yml");
+
+        assertFalse(result.contains("null-valued-key", true),
+                "A null-valued bundled default must not materialize as a real entry for a user missing it");
+
+        YamlConfiguration onDisk = YamlConfiguration.loadConfiguration(sampleFile);
+        assertFalse(onDisk.contains("null-valued-key", true),
+                "The key must not appear on disk either — this documents the gotcha, not a desired outcome");
+    }
+
+    @Test
+    void unparseableUserFileIsLeftUntouched() throws IOException {
+        java.nio.file.Path file = new File(plugin.getDataFolder(), "sample.yml").toPath();
+        java.nio.file.Files.createDirectories(file.getParent());
+        String broken = "custom-key: MINE\nbroken: [unclosed\n";
+        java.nio.file.Files.writeString(file, broken);
+
+        YamlConfiguration result = ResourceUpdater.update(plugin, "sample.yml");
+
+        assertEquals(broken, java.nio.file.Files.readString(file), "A YAML typo must not cost the user their file");
+        assertEquals("default-value", result.getString("default-key"));
+    }
+
+    private static YamlConfiguration yaml(String text) {
+        return YamlConfiguration.loadConfiguration(new java.io.StringReader(text));
+    }
+
+    @Test
+    void userScalarIsKeptWhenDefaultTurnsItIntoASection() {
+        YamlConfiguration user = yaml("sound: false\n");
+        YamlConfiguration defaults = yaml("sound:\n  enabled: true\n");
+        user.setDefaults(defaults);
+        user.options().copyDefaults(true);
+
+        ResourceUpdater.copyMissingKeyComments(user, defaults);
+
+        assertEquals(false, yaml(user.saveToString()).get("sound"), "Existing user values are never replaced");
+    }
+
+    @Test
+    void newSectionKeepsItsOwnComment() {
+        YamlConfiguration user = yaml("a: 1\n");
+        YamlConfiguration defaults = yaml("a: 1\n# Section header.\nsec:\n  x: 2\n");
+        user.setDefaults(defaults);
+        user.options().copyDefaults(true);
+
+        ResourceUpdater.copyMissingKeyComments(user, defaults);
+
+        YamlConfiguration saved = yaml(user.saveToString());
+        assertEquals(2, saved.getInt("sec.x"));
+        assertEquals(List.of("Section header."), saved.getComments("sec"));
+    }
 }

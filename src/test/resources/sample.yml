@@ -4,3 +4,5 @@ another-key:
   - B
 # A comment documenting the commented-key option.
 commented-key: commented-value
+# A comment on a null-valued placeholder key.
+null-valued-key:

@@ -110,4 +110,14 @@ class FileMigrationTest {
         assertFalse(FileMigration.extractChangedKeys("lang.yml", "lang/en_us.yml", "lang/en_us.yml", ".bak").apply(ctx));
         assertTrue(Files.exists(dir.resolve("lang.yml")), "Source must be left untouched on no-op");
     }
+
+    @Test
+    void extractChangedKeys_leavesUnparseableSourceInPlace(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("lang.yml"), "prefix: CUSTOM\nbroken: [unclosed\n");
+        FileMigrationContext ctx = new TestContext(dir, Map.of("d.yml", "prefix: x\n"));
+
+        assertThrows(IOException.class,
+                () -> FileMigration.extractChangedKeys("lang.yml", "d.yml", "out.yml", ".bak").apply(ctx));
+        assertTrue(Files.exists(dir.resolve("lang.yml")), "Source must stay so the admin can fix it");
+    }
 }

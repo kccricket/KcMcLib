@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 /**
  * Best-effort check against the Modrinth API for a newer published release.
@@ -37,7 +38,7 @@ public class ModrinthUpdateChecker {
 
     private final Plugin plugin;
     private final String apiUrl;
-    private final BooleanSupplier enabled;
+    private final Supplier<UpdateCheckMode> mode;
     private final LongSupplier intervalHours;
     private final NoticeBuilder noticeBuilder;
     private ScheduledTask scheduledTask;
@@ -51,9 +52,24 @@ public class ModrinthUpdateChecker {
      */
     public ModrinthUpdateChecker(Plugin plugin, String projectSlug, BooleanSupplier enabled,
                                   LongSupplier intervalHours, NoticeBuilder noticeBuilder) {
+        this(plugin, projectSlug,
+                () -> enabled.getAsBoolean() ? UpdateCheckMode.ALWAYS : UpdateCheckMode.OFF,
+                intervalHours, noticeBuilder);
+    }
+
+    /**
+     * @param plugin        the owning plugin (used for scheduling and its current version)
+     * @param projectSlug   the Modrinth project slug to poll (e.g. {@code "clicksorted"})
+     * @param mode          the tri-state update-check mode, read live on each call — see
+     *                      {@link UpdateCheckMode}
+     * @param intervalHours the recurring check interval in hours, read live on each (re)schedule
+     * @param noticeBuilder builds the console notice lines shown when a newer version is available
+     */
+    public ModrinthUpdateChecker(Plugin plugin, String projectSlug, Supplier<UpdateCheckMode> mode,
+                                  LongSupplier intervalHours, NoticeBuilder noticeBuilder) {
         this.plugin = plugin;
         this.apiUrl = "https://api.modrinth.com/v2/project/" + projectSlug + "/version";
-        this.enabled = enabled;
+        this.mode = mode;
         this.intervalHours = intervalHours;
         this.noticeBuilder = noticeBuilder;
     }
@@ -64,29 +80,41 @@ public class ModrinthUpdateChecker {
     }
 
     /**
-     * (Re)starts the update-check subsystem: fires an immediate check (when {@code enabled} is
-     * true) and rearms the recurring schedule. The single entry point for enable and reload, so
-     * every trigger gets the same cadence.
+     * (Re)starts the update-check subsystem per the current {@link UpdateCheckMode}: fires an
+     * immediate check ({@link UpdateCheckMode#ALWAYS}/{@link UpdateCheckMode#ON_STARTUP}) and arms
+     * the recurring schedule only for {@link UpdateCheckMode#ALWAYS}. The single entry point for
+     * enable and reload, so every trigger gets the same cadence — callers no longer need to special-
+     * case {@code ON_STARTUP} themselves.
      */
     public void restart() {
-        if (enabled.getAsBoolean()) {
+        UpdateCheckMode current = mode.get();
+        if (current != UpdateCheckMode.OFF) {
             check();
         }
         reschedule();
     }
 
     /**
-     * (Re)schedules the recurring update check per {@code enabled}/{@code intervalHours},
-     * cancelling any previously scheduled task first. Safe to call repeatedly (on enable and after
-     * every reload). Does not itself fire an immediate check — callers that want one should call
-     * {@link #check()} separately.
+     * (Re)schedules the recurring update check — armed only for {@link UpdateCheckMode#ALWAYS},
+     * per {@code intervalHours} — cancelling any previously scheduled task first. Safe to call
+     * repeatedly (on enable and after every reload). Does not itself fire an immediate check —
+     * callers that want one should call {@link #check()} separately.
+     *
+     * <p>A non-positive {@code intervalHours} is treated as "no recurring schedule" rather than
+     * passed straight through: Paper's {@code AsyncScheduler.runAtFixedRate} throws
+     * {@code IllegalArgumentException} for a period {@code <= 0}, and this method is invoked from
+     * {@link #restart()} on every plugin enable/reload, so an unguarded bad config value would
+     * otherwise crash that path — defeating the "must never disrupt startup or a reload" contract.
      */
     public void reschedule() {
         stop();
-        if (!enabled.getAsBoolean()) {
+        if (mode.get() != UpdateCheckMode.ALWAYS) {
             return;
         }
         long periodHours = intervalHours.getAsLong();
+        if (periodHours <= 0) {
+            return;
+        }
         scheduledTask = plugin.getServer().getAsyncScheduler().runAtFixedRate(
                 plugin, task -> run(), periodHours, periodHours, TimeUnit.HOURS);
     }

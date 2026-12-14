@@ -15,7 +15,7 @@ import java.util.Map;
  * defaults) and a locale fallback chain, with no file I/O or plugin-lifecycle coupling of its own —
  * constructed directly from maps so it is unit-testable with no Bukkit server running.
  *
- * <h3>Resolution order</h3>
+ * <h2>Resolution order</h2>
  * For a target locale token (e.g. {@code en_us}), its language-only token (e.g. {@code en}), and
  * the configured default-locale token {@code D}:
  * <pre>
@@ -56,7 +56,7 @@ public final class LocaleMessages implements MessageSource {
     }
 
     @Override
-    public String getMessage(Locale locale, String path) {
+    public String raw(Locale locale, String path) {
         String token = localeToken(locale);
         String lang = languageToken(token);
 
@@ -78,13 +78,13 @@ public final class LocaleMessages implements MessageSource {
     }
 
     @Override
-    public Component getColoredMessage(Locale locale, String path, TagResolver... resolvers) {
-        String raw = getMessage(locale, path);
-        if (raw == null) {
+    public Component render(Locale locale, String path, TagResolver... resolvers) {
+        String template = raw(locale, path);
+        if (template == null) {
             Log.severe("Missing lang key: " + path);
-            raw = "<red>[missing lang key: " + path + "]";
+            template = "<red>[missing lang key: " + path + "]";
         }
-        return MM.deserialize(raw, resolvers);
+        return MM.deserialize(template, resolvers);
     }
 
     @Override

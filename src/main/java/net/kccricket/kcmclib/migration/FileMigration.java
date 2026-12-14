@@ -68,7 +68,14 @@ public interface FileMigration {
                 return false;
             }
 
-            YamlConfiguration userConfig = YamlConfiguration.loadConfiguration(source.toFile());
+            // Fail on a parse error: loadConfiguration would yield an empty config, and the source
+            // would be archived with none of the user's settings carried over.
+            YamlConfiguration userConfig = new YamlConfiguration();
+            try {
+                userConfig.load(source.toFile());
+            } catch (org.bukkit.configuration.InvalidConfigurationException e) {
+                throw new IOException("Invalid YAML, leaving file in place: " + sourceRel, e);
+            }
 
             YamlConfiguration defaultConfig = new YamlConfiguration();
             try (var stream = ctx.resource(defaultResource)) {

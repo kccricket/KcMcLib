@@ -84,11 +84,33 @@ public final class ValueMigration {
 
         /**
          * Flushes the final lineage and builds the immutable migration.
+         *
+         * @throws IllegalStateException if a token is declared as an alias twice, or if one lineage
+         *         ends on a token that another renames (which includes rename loops)
+         *
+         * <p>The duplicate-alias guard in {@link #flush()} compares raw-case tokens, but lookups are
+         * case-insensitive ({@link #migrate}), so two aliases from different lineages that only
+         * differ by case would otherwise silently collide once folded to upper-case here instead of
+         * being rejected. Re-check for that collision at fold time.
          */
         public ValueMigration build() {
             flush();
             Map<String, String> upper = new HashMap<>(remap.size());
-            remap.forEach((legacy, canonical) -> upper.put(legacy.toUpperCase(Locale.ROOT), canonical));
+            remap.forEach((legacy, canonical) -> {
+                String key = legacy.toUpperCase(Locale.ROOT);
+                if (upper.put(key, canonical) != null) {
+                    throw new IllegalStateException("Token declared as an alias twice: " + legacy);
+                }
+            });
+            // migrate() does a single lookup, so no lineage may end on a token that another one
+            // renames away. A token mapping to itself (a capitalization-only rename) is fine.
+            upper.forEach((alias, canonical) -> {
+                String next = upper.get(canonical.toUpperCase(Locale.ROOT));
+                if (next != null && !next.equals(canonical)) {
+                    throw new IllegalStateException("'" + canonical + "' is renamed again to '" + next
+                            + "'; declare a single lineage with to() instead");
+                }
+            });
             return new ValueMigration(Map.copyOf(upper));
         }
 

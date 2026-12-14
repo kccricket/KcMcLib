@@ -63,8 +63,16 @@ public interface Store {
             return new NamespacedKey(plugin, key);
         }
 
-        @Override public String getString(String key) { return pdc.get(nsKey(key), PersistentDataType.STRING); }
-        @Override public Boolean getBoolean(String key) { Byte b = pdc.get(nsKey(key), PersistentDataType.BYTE); return b != null ? b != 0 : null; }
+        // has(key, type) guards both getters: a real PDC's get() throws on a type-mismatched leaf.
+        @Override public String getString(String key) {
+            NamespacedKey k = nsKey(key);
+            return pdc.has(k, PersistentDataType.STRING) ? pdc.get(k, PersistentDataType.STRING) : null;
+        }
+        @Override public Boolean getBoolean(String key) {
+            NamespacedKey k = nsKey(key);
+            Byte b = pdc.has(k, PersistentDataType.BYTE) ? pdc.get(k, PersistentDataType.BYTE) : null;
+            return b != null ? b != 0 : null;
+        }
         @Override public void setString(String key, String value) { pdc.set(nsKey(key), PersistentDataType.STRING, value); }
         @Override public void setBoolean(String key, boolean value) { pdc.set(nsKey(key), PersistentDataType.BYTE, value ? (byte) 1 : (byte) 0); }
         @Override public void clear(String key) { pdc.remove(nsKey(key)); }
