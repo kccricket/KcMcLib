@@ -93,7 +93,9 @@ public final class Send {
 
         Component out = color != null ? component.colorIfAbsent(color) : component;
         if (prefixed) {
-            out = localized().render(messenger.prefixKey()).append(out);
+            // Siblings under an unstyled parent: were the message a child of the prefix, it would
+            // inherit the prefix's decorations, click and hover events.
+            out = Component.text().append(localized().render(messenger.prefixKey()), out).build();
         }
 
         if (target instanceof ConsoleCommandSender) {

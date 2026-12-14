@@ -85,7 +85,7 @@ class MessengerTest {
 
         Component sent = player.nextComponentMessage();
         assertEquals("[P] hello", PLAIN.serialize(sent));
-        assertEquals(NamedTextColor.WHITE, sent.children().get(0).color());
+        assertEquals(NamedTextColor.WHITE, sent.children().get(1).color());
     }
 
     @Test
@@ -95,7 +95,7 @@ class MessengerTest {
 
         Component sent = player.nextComponentMessage();
         assertEquals("[P] hello", PLAIN.serialize(sent));
-        assertEquals(NamedTextColor.RED, sent.children().get(0).color());
+        assertEquals(NamedTextColor.RED, sent.children().get(1).color());
     }
 
     @Test
@@ -104,7 +104,7 @@ class MessengerTest {
         messenger.to(player).alert().send("greeting");
 
         Component sent = player.nextComponentMessage();
-        assertEquals(NamedTextColor.YELLOW, sent.children().get(0).color());
+        assertEquals(NamedTextColor.YELLOW, sent.children().get(1).color());
     }
 
     @Test
@@ -213,5 +213,36 @@ class MessengerTest {
 
         assertEquals("[P] hello", plain(player));
         assertEquals("[P] hello", plain(player), "forget() should have reset the cooldown for this player");
+    }
+
+    @Test
+    void prefixFormattingDoesNotCarryIntoTheMessage() {
+        LocaleMessages messages = new LocaleMessages(
+                Map.of("en_us", cfg("prefix", "<hover:show_text:tip><bold><gold>[P] ", "greeting", "hello")),
+                Map.of(),
+                Locale.of("en", "US"));
+        LangProvider lang = new LangProvider() {
+            @Override
+            public Localized lang() {
+                return messages.defaultLocale();
+            }
+
+            @Override
+            public Localized lang(Locale locale) {
+                return messages.forLocale(locale);
+            }
+        };
+        PlayerMock player = server.addPlayer();
+
+        new Messenger(lang).to(player).status().send("greeting");
+
+        Component sent = player.nextComponentMessage();
+        assertEquals("[P] hello", PLAIN.serialize(sent));
+        assertEquals(net.kyori.adventure.text.format.Style.empty(), sent.style(),
+                "the parent of the message must carry no style");
+        Component message = sent.children().get(1);
+        assertEquals("hello", PLAIN.serialize(message));
+        assertFalse(message.hasDecoration(net.kyori.adventure.text.format.TextDecoration.BOLD));
+        assertNull(message.hoverEvent());
     }
 }
