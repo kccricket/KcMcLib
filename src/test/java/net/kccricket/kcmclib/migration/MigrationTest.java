@@ -143,4 +143,25 @@ class MigrationTest {
         assertFalse(renameBooleanKey("old", "new").apply(new Store.ConfigStore(config)));
         assertEquals("false", config.getString("defaults.old"), "An unreadable value must not be destroyed");
     }
+
+    @Test
+    void builder_rejectsLineagesThatChainIntoEachOther() {
+        var chained = ValueMigration.builder().rename("A").to("B").rename("b").to("C");
+        assertThrows(IllegalStateException.class, chained::build);
+
+        var loop = ValueMigration.builder().rename("A").to("B").rename("B").to("A");
+        assertThrows(IllegalStateException.class, loop::build);
+    }
+
+    @Test
+    void builder_allowsCapitalizationOnlyRenameAndSharedTarget() {
+        ValueMigration m = ValueMigration.builder()
+                .rename("double").to("DOUBLE")
+                .rename("A").to("C")
+                .rename("B").to("C")
+                .build();
+
+        assertEquals("DOUBLE", m.migrate("Double"));
+        assertEquals("C", m.migrate("B"));
+    }
 }
